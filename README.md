@@ -71,6 +71,7 @@ All settings, blocks, messages and the API are in [docs/contract.md](docs/contra
 - Selectors such as `:first-child` or `:nth-child` can match again after a break, because the part on the next sheet is a
   new element. An `id` on a block that was split is there twice.
 - The faint text check only knows flat colours, not text on a gradient or a picture.
+- Text on top of text is an error, but a shape on top of text (a timeline dot over a date) is not noticed.
 - The page break check looks one block ahead. It does not try to balance how full the sheets are.
 
 ## Tests

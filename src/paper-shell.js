@@ -170,6 +170,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
         const refused = target === 'page' ? SHEET_REFUSED.test(name) : !HTML_KEPT.test(name)
         if (refused) {
           drop()
+          if (/^(0(px)?|none|auto|visible|static|relative|block|border-box)$/.test(value)) continue // asks for nothing
           if (target === 'page') {
             const hint = /^padding/.test(name) ? 'Use --page-margin.' : 'The sheet is locked at 210 x 297 mm.'
             say('warn', 'sheet-locked', `${where}: "${name}: ${value}" was ignored. ${hint}`)
@@ -181,7 +182,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
       }
       const tall = /^(margin|padding)$/.test(name)
         ? [0, 2].map((i) => fourSides(value)[i])
-        : /^((margin|padding)-(top|bottom)|(row-)?gap|height|min-height)$/.test(name)
+        : /^((margin|padding)-(top|bottom)|(row-)?gap)$/.test(name)
           ? [splitTop(value, ' ')[0]]
           : []
       const gap = Math.max(0, ...tall.map((v) => lengthMm(v || '')))
@@ -341,7 +342,12 @@ p[data-ps-cont] { text-indent: 0 !important; }
             const s = size(child)
             out = { fit: Math.max(out.fit, s.fit), text: Math.max(out.text, s.text), ink: out.ink || s.ink }
           }
-          if (painted(node) && box.height > 0) out.fit = Math.max(out.fit, box.bottom)
+          // A box with a colour needs room for its padding. Empty height below that (min-height) needs no sheet.
+          if (painted(node) && box.height > 0) {
+            const s = css(node)
+            const foot = (Number.parseFloat(s.paddingBottom) + Number.parseFloat(s.borderBottomWidth)) * (node.currentCSSZoom || 1)
+            out.fit = out.ink ? Math.max(out.fit, Math.min(box.bottom, out.fit + foot)) : box.bottom
+          }
         }
       }
       sizes.set(node, out)
@@ -723,7 +729,11 @@ p[data-ps-cont] { text-indent: 0 !important; }
         const pt = (Number.parseFloat(style.fontSize) * (el.currentCSSZoom || 1)) / PT
         if (pt < MIN_TEXT_PT - 0.05) say('error', 'text-small', `"${snippet(text)}" is ${round(pt)}pt. The smallest readable size is ${MIN_TEXT_PT}pt.`, n)
         const family = style.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase()
-        if (known.size && !known.has(family) && !generic.test(family)) say('warn', 'font-missing', `The font "${family}" was not supplied, so another one is shown.`)
+        // Another computer has other fonts, so its lines would break in other places.
+        if (!known.has(family)) {
+          const own = generic.test(family)
+          say(own ? 'warn' : 'error', 'font-missing', `The font "${family}" is not one of the supplied fonts, so lines can break differently on another computer.`)
+        }
         for (const r of rects) {
           const past = { top: box.top - r.top, right: r.right - box.right, bottom: r.bottom - box.bottom, left: box.left - r.left }
           for (const side of SIDES)
@@ -792,7 +802,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
       ),
       ...report.messages.filter((x) => x.code !== 'page-limit').map((x) => `${x.level === 'error' ? 'MUST FIX' : 'Note'}: ${x.text}`),
     ]
-    return out.join('\n')
+    return [...new Set(out)].join('\n')
   }
 
   function guides(doc, on) {

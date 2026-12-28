@@ -49,7 +49,8 @@ Plain paragraphs split between lines, with at least 2 lines on each side. `break
 | `width`, `height`, `padding`, `border`, `position`, `transform`, ... | Refused, with a message |
 
 Refused everywhere: `vh`/`vw` units, `position: fixed` and `sticky`, `@page`, `@media`, `@import`. Scripts, event
-handlers, frames and web addresses never run or load.
+handlers, frames and web addresses never run or load. A named font that was not supplied is an error, because another
+computer would break the lines in other places.
 
 ## 5. JS API
 

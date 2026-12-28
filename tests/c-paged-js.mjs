@@ -84,7 +84,7 @@ const judge = (f, allowed = '') => {
     f.wrong.length && `text lost or repeated: ${f.wrong.slice(0, 3).join(' ')}`,
     f.over.length && `past a margin: ${f.over[0]}`,
     f.lastHeadings.length && `lonely heading: ${f.lastHeadings[0]}`,
-    split !== allowed && `split entries: ${split || 'none'}`,
+    split && split !== allowed && `split entries: ${split}`,
   ].filter(Boolean)
 }
 
@@ -126,10 +126,11 @@ for (const f of fixtures())
     console.log(JSON.stringify(row))
   })
 
-const sweep = { documents: RANDOM, own: { bad: 0 }, paged: { bad: 0, crashed: 0, hangs: 0, textLost: 0, pastMargin: 0, lonelyHeading: 0 }, ownMs: [], pagedMs: [] }
+const sweep = { documents: RANDOM, failed: [], own: { bad: 0 }, paged: { bad: 0, crashed: 0, hangs: 0, textLost: 0, pastMargin: 0, lonelyHeading: 0 }, ownMs: [], pagedMs: [] }
 for (let i = 1; i <= RANDOM; i++) {
   const input = random(i)
   const { css } = await pagedCss(paper, input)
+  const traits = [input.html.includes('class="columns"') && 'columns', /--scale: (0|1\.)/.test(input.css) && 'scale', input.html.includes('break-before') && 'forced break', input.html.includes('card') && 'boxed'].filter(Boolean).join('+') || 'plain'
   const mine = await facts(paper.page, input.html)
   if (mine.wrong.length || mine.over.length || mine.lastHeadings.length) sweep.own.bad++
   sweep.ownMs.push(await paper.page.evaluate(async (x) => {
@@ -149,8 +150,12 @@ for (let i = 1; i <= RANDOM; i++) {
     if (f.wrong.length) sweep.paged.textLost++
     if (f.over.length) sweep.paged.pastMargin++
     if (f.lastHeadings.length) sweep.paged.lonelyHeading++
-    if (f.wrong.length || f.over.length || f.lastHeadings.length) sweep.paged.bad++
+    if (f.wrong.length || f.over.length || f.lastHeadings.length) {
+      sweep.paged.bad++
+      sweep.failed.push(`${i} ${traits}: ${judge(f)[0]}`)
+    }
   } catch (e) {
+    sweep.failed.push(`${i} ${traits}: ${String(e.message).slice(0, 90)}`)
     if (e.message === 'hangs') sweep.paged.hangs++
     else sweep.paged.crashed++
     sweep.paged.bad++

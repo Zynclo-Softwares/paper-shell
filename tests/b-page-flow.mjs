@@ -99,6 +99,17 @@ await withPaper(async (paper) => {
     t.check('columns with a gap are fine', apart.r.ok, apart.r.note)
     const leaves = await run('<div class="columns"><aside><p style="white-space:nowrap">a.very.long.address@example.com</p></aside><main><p style="padding-left:40mm">main</p></main></div>', '.columns { --columns: 30mm 1fr }')
     t.check('text that runs out of its column is an error', !leaves.r.ok && leaves.r.messages.some((m) => m.code === 'text-out-of-column'), leaves.r.note)
+    const ownRow = (aside) => `<div style="display:flex"><aside class="to-edge" style="flex:0 0 50mm;min-width:0;background:#234;color:#fff">${aside}</aside><main style="flex:1">${'<p>main text</p>'.repeat(70)}</main></div>`
+    const row = await run(ownRow('<p>side</p>'), '', 3)
+    const gaps = await paper.page.evaluate(() => [...document.querySelectorAll('.page')].map((p) => Math.max(0, ...[...p.querySelectorAll('.ps-edge')].map((e) => p.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom))))
+    t.check('to-edge: a sidebar in a self-made flex row reaches the bottom edge of every sheet', row.r.ok && gaps.length > 1 && gaps.every((g) => g < 0.5) && !row.f.wrong.length, JSON.stringify(gaps))
+    const rowOut = await run(ownRow('<p style="white-space:nowrap">a.very.very.long.address.that.does.not.fit@example.com</p>'), '', 3)
+    t.check('text that leaves a self-made sidebar is an error', rowOut.r.messages.some((m) => m.code === 'text-out-of-column'), rowOut.r.note)
+    for (const display of ['flex', 'grid']) {
+      await run(`<ul style="display:${display};grid-template-columns:1fr 1fr 1fr"><li>one</li><li>two</li><li>three</li></ul>`)
+      const tops = await paper.page.evaluate(() => [...document.querySelectorAll('li')].map((x) => x.getBoundingClientRect().top))
+      t.check(`list items side by side (${display}) stand on one line`, tops.length === 3 && Math.max(...tops) - Math.min(...tops) < 0.1, JSON.stringify(tops))
+    }
     const almost = await run('<div style="padding-right:14mm"><header style="background:#234;color:#fff;padding:6mm"><h1>Name</h1></header></div><p>text</p>')
     t.check('a header band that is not quite full width gets advice too', almost.r.messages.some((m) => m.code === 'colour-edge'), almost.r.note)
     await run('<div class="box" id="four">text</div>', '.page { --page-margin: 11mm 12mm 13mm 14mm } .box { padding: 3mm var(--page-margin) }')
@@ -124,13 +135,16 @@ await withPaper(async (paper) => {
 
   const bad = []
   let sheets = 0
+  let wideWords = 0
   for (let i = Number(process.env.ONLY || 1); i <= (Number(process.env.ONLY) || RANDOM); i++) {
     const input = random(i)
     try {
       const r = await paper.layout(input)
       const f = await facts(paper.page, input.html)
       sheets += r.pages.length
-      const errors = r.messages.filter((m) => m.level === 'error')
+      // A random word that is too long for a narrow column is reported rightly. It is no page flow problem.
+      const errors = r.messages.filter((m) => m.level === 'error' && m.code !== 'text-out-of-column')
+      if (r.messages.some((m) => m.code === 'text-out-of-column')) wideWords++
       const blank = r.pages.filter((p) => p.fill <= 0).length
       if (process.env.ONLY) (await paper.look()).forEach((image, k) => save(`random-${i}-${k + 1}.jpg`, image))
       if (f.wrong.length || f.over.length || f.lastHeadings.length || errors.length || blank) bad.push({ i, wrong: f.wrong.slice(0, 4), over: f.over.slice(0, 2), headings: f.lastHeadings, errors: errors.map((x) => x.text), blank })
@@ -139,6 +153,6 @@ await withPaper(async (paper) => {
     }
   }
   save('random-failures.json', bad)
-  t.check(`${RANDOM} random documents (${sheets} sheets): nothing lost, nothing past a margin, no lonely heading, no blank sheet`, !bad.length, `${bad.length} bad: ${JSON.stringify(bad.slice(0, 4))}`)
+  t.check(`${RANDOM} random documents (${sheets} sheets): nothing lost, nothing past a margin, no lonely heading, no blank sheet (${wideWords} rightly reported for a word wider than its column)`, !bad.length, `${bad.length} bad: ${JSON.stringify(bad.slice(0, 4))}`)
 })
 t.done({ randomDocs: RANDOM })

@@ -36,7 +36,7 @@ A class name, or `data-block="..."` with the same word.
 | `entry` (or `<article>`) | Moves whole. Splits only if it is taller than a sheet |
 | `bullets` (or `<ul>`, `<ol>`) | Splits between bullets, never inside one that fits on a sheet |
 | `columns` | Side by side. `--columns: 60mm 1fr` sets the widths. Each column continues separately |
-| `to-edge` | Its colour runs on to the paper's edge on every side where it touches the margin (a header band, a sidebar). The text stays inside the margins |
+| `to-edge` | Its colour runs on to the paper's edge on every side where it touches the margin (a header band, a sidebar). A sidebar reaches the bottom of every sheet, also in your own flex or grid row. The text stays inside the margins |
 
 Plain paragraphs split between lines, with at least 2 lines on each side. `break-before: page`, `break-after: page` and
 `break-inside: avoid` work as in print CSS.

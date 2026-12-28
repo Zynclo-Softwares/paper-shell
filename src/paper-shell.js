@@ -39,6 +39,7 @@
 :where(${ENTRY}) + :where(${ENTRY}) { margin-top: var(--block-gap); }
 :where(${LIST}) { padding-left: 1.25em; margin-top: .25em; }
 :where(li + li) { margin-top: .15em; }
+:where([data-ps-row] > li) { margin-top: 0; }
 :where(${COLUMNS}) { display: grid; grid-template-columns: var(--columns, 1fr 1fr); column-gap: var(--column-gap, 8mm); }
 :where(${COLUMNS}) > * { min-width: 0; }`
 
@@ -605,6 +606,12 @@ p[data-ps-cont] { text-indent: 0 !important; }
     visit(area)
   }
 
+  // The columns block, or a self-made flex or grid row that holds a to-edge sidebar.
+  const sideBySide = (el, m) =>
+    el.matches(COLUMNS) ||
+    (/flex|grid/.test(m.css(el).display) && !/column/.test(m.css(el).flexDirection) &&
+      el.children.length > 1 && [...el.children].some((c) => c.matches(TO_EDGE)))
+
   // Coloured columns that end a sheet reach down to the bottom margin, like a printed sidebar.
   function stretchColumns(area, limit) {
     const m = meter()
@@ -612,7 +619,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
     while (el) {
       const kids = [...el.children].filter((c) => m.inFlow(c) && m.size(c).ink)
       el = kids[kids.length - 1]
-      if (el && el.matches(COLUMNS)) {
+      if (el && sideBySide(el, m)) {
         if (m.painted(el) || [...el.children].some((c) => m.painted(c))) {
           const px = (limit - el.getBoundingClientRect().top) / (el.currentCSSZoom || 1)
           el.style.setProperty('min-height', `${Math.floor(px * 64) / 64}px`, 'important')
@@ -659,6 +666,8 @@ p[data-ps-cont] { text-indent: 0 !important; }
         await Promise.all([...doc.images].filter((i) => i.src).map((i) => i.decode().catch(() => say('error', 'image', 'An image could not be read.'))))
         for (const el of area.querySelectorAll('*')) {
           const s = styleOf(el)
+          // Items side by side (chips, a skills grid): the small gap between items would push all but the first down.
+          if (el.matches('ul,ol') && /flex|grid/.test(s.display)) el.setAttribute('data-ps-row', '')
           if (/page|always|left|right/.test(s.breakBefore)) forced.add(el)
           if (/page|always|left|right/.test(s.breakAfter)) {
             let after = el
@@ -788,7 +797,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
       const tall = bottom - box.bottom
       if (tall > RULER_EPS && beyond.bottom <= RULER_EPS) say('error', 'block-too-tall', `Page ${n}: a picture runs ${mm(tall)} mm past the bottom margin.`, n)
       findOverlap(lines, n, say)
-      columnsTouch(area, lines, n, say)
+      columnsTouch(area, lines, n, m, say)
       colourEdges(area, box, m, say)
       const columns = [...area.querySelectorAll(COLUMNS)].slice(0, 1).flatMap((c) =>
         [...c.children].filter(m.inFlow).map((k) => Math.max(0, Math.round(((m.size(k).text - box.top) / box.height) * 100)) || 0),
@@ -857,8 +866,8 @@ p[data-ps-cont] { text-indent: 0 !important; }
   }
 
   // Text that leaves its column, or stands right against the text of the next one on the same line.
-  function columnsTouch(area, lines, n, say) {
-    for (const row of area.querySelectorAll(COLUMNS)) {
+  function columnsTouch(area, lines, n, m, say) {
+    for (const row of [...area.querySelectorAll('*')].filter((el) => sideBySide(el, m))) {
       const cells = [...row.children].map((k) => lines.filter((x) => k.contains(x.el)))
       for (const [i, k] of [...row.children].entries()) {
         const c = k.getBoundingClientRect()

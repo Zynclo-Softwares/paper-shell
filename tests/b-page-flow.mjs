@@ -1,0 +1,103 @@
+// Test B: every page flow rule, on every fixture and on many random documents. All text present exactly once.
+import { checks, facts, FONTS, fixtures, output, withPaper } from './kit.mjs'
+import { random } from './random.mjs'
+
+const RANDOM = Number(process.env.RANDOM_DOCS || 250)
+const t = checks('b')
+const save = output('b')
+
+const lines = (page, id) =>
+  page.evaluate((x) => [...document.querySelectorAll(`[id="${x}"]`)].map((e) => {
+    const r = document.createRange()
+    r.selectNodeContents(e)
+    return new Set([...r.getClientRects()].map((c) => Math.round(c.top / 4))).size
+  }), id)
+
+await withPaper(async (paper) => {
+  for (const f of fixtures())
+    await t.guard(f.name, async () => {
+      const report = await paper.layout(f.input)
+      const got = await facts(paper.page, f.input.html)
+      const e = f.expect
+      const codes = report.messages.map((m) => m.code)
+      t.check(`${f.name}: all text present exactly once`, !got.wrong.length, got.wrong.slice(0, 5).join(' '))
+      t.check(`${f.name}: no text past a margin`, !got.over.length, got.over.slice(0, 3).join('; '))
+      t.check(`${f.name}: no heading left at the bottom`, !got.lastHeadings.length, got.lastHeadings.join('; '))
+      t.check(`${f.name}: ${e.pages} page(s), ok is ${e.ok}`, report.pages.length === e.pages && report.ok === e.ok, report.note)
+      const split = Object.entries(got.where).filter(([id, p]) => /^(job|project|school)-\d+$/.test(id) && p.length > 1).map(([id]) => id)
+      const allowed = f.name === 'oversized-block' ? 'job-1' : ''
+      t.check(`${f.name}: entries stay whole`, split.join() === allowed, split.join())
+      for (const [n, id] of Object.entries(e.starts || {})) t.check(`${f.name}: page ${n} starts with ${id}`, got.starts[n] === id, got.starts[n])
+      for (const [n, m] of Object.entries(e.margins || {}))
+        for (const [side, mm] of Object.entries(m)) t.check(`${f.name}: page ${n} ${side} margin is ${mm} mm`, report.pages[n - 1]?.margins[side] === mm, String(report.pages[n - 1]?.margins[side]))
+      for (const code of e.codes || []) t.check(`${f.name}: says "${code}"`, codes.includes(code), codes.join(' '))
+      if (!e.codes) t.check(`${f.name}: no complaints`, !codes.length, report.note)
+    })
+
+  await t.guard('split paragraphs', async () => {
+    for (const [name, id] of [['oversized-block', 'long'], ['long-letter', 'p6']]) {
+      await paper.layout(fixtures().find((x) => x.name === name).input)
+      const n = await lines(paper.page, id)
+      t.check(`${name}: #${id} splits between lines, 2 or more on each side`, n.length > 1 && n.every((x) => x >= 2), n.join(' + '))
+    }
+  })
+
+  await t.guard('sidebar columns continue separately', async () => {
+    await paper.layout(fixtures().find((x) => x.name === 'sidebar-two-pages').input)
+    const cols = await paper.page.evaluate(() =>
+      [...document.querySelectorAll('.columns')].map((c) => [...c.children].map((k) => ({ left: Math.round(k.getBoundingClientRect().left), text: k.textContent.replace(/\s+/g, ' ').trim() }))),
+    )
+    t.check('two columns on both sheets, in the same place', cols.length === 2 && cols.every((c) => c.length === 2) && cols[0][0].left === cols[1][0].left && cols[0][1].left === cols[1][1].left)
+    t.check('the sidebar continues in the sidebar', /^Languages item 6|item/.test(cols[1][0].text) && /Interests/.test(cols[1][0].text) && !/Interests/.test(cols[1][1].text), cols[1][0].text.slice(0, 40))
+    t.check('the main column continues in the main column', /Client Health Score/.test(cols[1][1].text) && !/Client Health/.test(cols[1][0].text))
+  })
+
+  await t.guard('unusual input', async () => {
+    const run = async (html, css = '', pages = 1) => ({ r: await paper.layout({ html, css, fonts: FONTS, pages }), f: await facts(paper.page, html) })
+    const empty = await run('')
+    t.check('an empty document is one empty sheet', empty.r.pages.length === 1 && empty.r.pages[0].fill === 0)
+    const text = await run('Just text, no tags')
+    t.check('bare text works', !text.f.wrong.length && text.r.ok, text.r.note)
+    const broken = await run('<div><p>one <b>two</div><li>three', '.a { color: ; } } .b { margin: 3mm }')
+    t.check('broken HTML and CSS still give a sheet', !broken.f.wrong.length && broken.r.pages.length === 1)
+    const own = await run('<section class="page" id="page-1"><p>first</p></section><section class="page" id="page-2"><p>second</p></section>', '', 2)
+    t.check('sheets written by hand are merged, their page break is kept', own.r.pages.length === 2 && own.f.pages === 2 && !own.f.wrong.length)
+    const tall = await run('<p>before</p><svg viewBox="0 0 10 20" style="height:400mm"><rect width="10" height="20"/></svg><p>after</p>', '', 5)
+    t.check('a picture taller than a sheet is reported, nothing is lost', tall.r.messages.some((m) => m.code === 'block-too-tall') && !tall.r.ok && !tall.f.wrong.length, tall.r.note)
+    const wide = await run('<p style="white-space:nowrap">' + 'wide words '.repeat(40) + '</p>')
+    t.check('text past the right margin is an error in mm', wide.r.messages.some((m) => m.code === 'text-over-margin' && /right margin/.test(m.text)), wide.r.note)
+    const small = await run('<p style="font-size:5pt">tiny</p>')
+    t.check('text under 7pt is an error', small.r.messages.some((m) => m.code === 'text-small') && !small.r.ok)
+    const hidden = await run('<div style="height:8mm;overflow:hidden"><p>one</p><p>two</p><p>three</p><p>four</p></div><p style="display:none">gone</p>')
+    t.check('hidden and cut off text is an error', hidden.r.messages.filter((m) => m.code === 'text-hidden').length >= 2, hidden.r.note)
+    const overlap = await run('<p>first line of text</p><p style="margin-top:-5mm">second line of text</p>')
+    t.check('text on top of text is an error', overlap.r.messages.some((m) => m.code === 'text-overlap'), overlap.r.note)
+    const after = await run('<p style="break-after:page">one</p><p>two</p>', '', 2)
+    t.check('break-after: page works', after.r.pages.length === 2 && !after.f.wrong.length)
+    const numbers = await run(`<ol>${Array.from({ length: 90 }, (_, i) => `<li>step ${i + 1}</li>`).join('')}</ol>`, '', 3)
+    const start = await paper.page.evaluate(() => [...document.querySelectorAll('ol')].map((o) => [o.start, o.querySelector('li').textContent]))
+    t.check('a numbered list keeps counting on the next sheet', numbers.r.pages.length > 1 && start.every(([s, x]) => x === `step ${s}`), JSON.stringify(start))
+    const again = await paper.layout(fixtures()[0].input)
+    t.check('the same page can be laid out again', again.pages.length === fixtures()[0].expect.pages)
+  })
+
+  const bad = []
+  let sheets = 0
+  for (let i = Number(process.env.ONLY || 1); i <= (Number(process.env.ONLY) || RANDOM); i++) {
+    const input = random(i)
+    try {
+      const r = await paper.layout(input)
+      const f = await facts(paper.page, input.html)
+      sheets += r.pages.length
+      const errors = r.messages.filter((m) => m.level === 'error')
+      const blank = r.pages.filter((p) => p.fill <= 0).length
+      if (process.env.ONLY) (await paper.look()).forEach((image, k) => save(`random-${i}-${k + 1}.jpg`, image))
+      if (f.wrong.length || f.over.length || f.lastHeadings.length || errors.length || blank) bad.push({ i, wrong: f.wrong.slice(0, 4), over: f.over.slice(0, 2), headings: f.lastHeadings, errors: errors.map((x) => x.text), blank })
+    } catch (e) {
+      bad.push({ i, crash: String(e).slice(0, 200) })
+    }
+  }
+  save('random-failures.json', bad)
+  t.check(`${RANDOM} random documents (${sheets} sheets): nothing lost, nothing past a margin, no lonely heading, no blank sheet`, !bad.length, `${bad.length} bad: ${JSON.stringify(bad.slice(0, 4))}`)
+})
+t.done({ randomDocs: RANDOM })

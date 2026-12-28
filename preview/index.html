@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>paper-shell preview</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src data:">
+<style>
+  body { margin: 0; background: #5a5d66; font: 14px system-ui, sans-serif; color: #1b1b1f; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; gap: 14px; align-items: center; padding: 8px 16px; background: #fff; border-bottom: 1px solid #ccc; }
+  header button.on { background: #1f2a44; color: #fff; }
+  #desk { display: flex; justify-content: center; align-items: flex-start; gap: 24px; padding: 24px; }
+  #hold { flex: none; overflow: hidden; }
+  iframe { display: block; border: 0; background: transparent; transform-origin: 0 0; }
+  pre { flex: 0 1 300px; margin: 0; padding: 12px; background: #fff; white-space: pre-wrap; font: 12px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <select id="name" aria-label="Document"></select>
+  <label>Zoom <input id="zoom" type="range" min="0.4" max="2" step="0.05" value="0.9"> <output id="shown"></output></label>
+  <label><input id="guides" type="checkbox"> Margin line</label>
+</header>
+<div id="desk"><div id="hold"><iframe id="paper" sandbox="allow-same-origin" title="Pages"></iframe></div><pre id="note"></pre></div>
+<script src="/src/paper-shell.js"></script>
+<script type="module" src="/preview/preview.js"></script>
+</body>
+</html>

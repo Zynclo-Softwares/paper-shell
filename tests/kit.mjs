@@ -108,3 +108,62 @@ export async function readPdf(bytes) {
   }
   return pages
 }
+
+/** Facts read from the finished sheets with plain DOM code, without using the library's own ruler. */
+export const facts = (page, html, sheet = '.page', area = '.page-area') =>
+  page.evaluate(([source, SHEET, AREA]) => {
+    const HEADING = 'h1,h2,h3,h4,h5,h6,.heading'
+    const words = (s) => s.split(/\s+/).filter(Boolean)
+    const clean = document.createElement('template')
+    clean.innerHTML = source
+    clean.content.querySelectorAll('script,style').forEach((e) => e.remove())
+    const wanted = []
+    const w0 = document.createTreeWalker(clean.content, 4)
+    while (w0.nextNode()) wanted.push(...words(w0.currentNode.data))
+    const got = []
+    const over = []
+    const lastHeadings = []
+    const where = {}
+    const starts = {}
+    const pages = [...document.querySelectorAll(SHEET)]
+    pages.forEach((p, i) => {
+      const limit = p.querySelector(AREA).getBoundingClientRect()
+      const w = document.createTreeWalker(p, 4)
+      const range = document.createRange()
+      const seen = []
+      while (w.nextNode()) {
+        const n = w.currentNode
+        if (!n.data.trim()) continue
+        got.push(...words(n.data))
+        range.selectNodeContents(n)
+        const el = n.parentElement
+        const lh = Number.parseFloat(getComputedStyle(el).lineHeight) * el.currentCSSZoom
+        for (const r of range.getClientRects()) {
+          if (!r.width) continue
+          const trim = Math.max(0, (r.height - lh) / 2)
+          const past = Math.max(limit.top - r.top - trim, r.right - limit.right, r.bottom - trim - limit.bottom, limit.left - r.left)
+          if (past > 1.1) over.push(`page ${i + 1}: ${(past * 25.4) / 96} mm "${n.data.trim().slice(0, 30)}"`)
+        }
+        seen.push(n)
+        starts[i + 1] ??= el.closest('[id]')?.id
+        for (let e = el; e && e !== p; e = e.parentElement) if (e.id) (where[e.id] ??= new Set()).add(i + 1)
+      }
+      // Last text of each column (or of the sheet): it must not be a heading, unless the document ends there.
+      const cols = p.querySelector('.columns') ? [...p.querySelector('.columns').children] : [p]
+      if (i < pages.length - 1)
+        for (const c of cols) {
+          const mine = seen.filter((n) => c.contains(n))
+          const last = mine[mine.length - 1]
+          const later = pages.slice(i + 1).some((q) => (cols.length > 1 ? q.querySelector('.columns')?.children[cols.indexOf(c)] : q)?.textContent.trim())
+          if (last && later && last.parentElement.closest(HEADING)) lastHeadings.push(`page ${i + 1}: "${last.data.trim()}"`)
+        }
+    })
+    const count = (list) => list.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map())
+    const a = count(wanted)
+    const b = count(got)
+    const wrong = [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k))
+    return {
+      wrong, over, lastHeadings, starts, pages: pages.length,
+      where: Object.fromEntries(Object.entries(where).map(([k, v]) => [k, [...v]])),
+    }
+  }, [html, sheet, area])

@@ -43,7 +43,7 @@
 
   const LOCK_CSS = `
 @page { size: 210mm 297mm; margin: 0; }
-html, body { margin: 0 !important; padding: 0 !important; background: none !important; }
+html, body, #ps-sheets { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
 html { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 body, .page { text-rendering: geometricPrecision !important; -webkit-text-size-adjust: none !important; }
 *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -385,7 +385,8 @@ p[data-ps-cont] { text-indent: 0 !important; }
       range.setStart(node, i)
       range.setEnd(node, i + 1)
       const r = range.getClientRects()
-      return !r.length || r[r.length - 1].top < line.partTop - 1
+      const last = r[r.length - 1]
+      return !last || (last.top + last.bottom) / 2 < line.partTop
     }
     let lo = 0
     let hi = node.length - 1

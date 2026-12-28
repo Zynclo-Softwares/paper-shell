@@ -74,6 +74,7 @@ await withPaper(async (paper) => {
     t.check('text on top of text is an error', overlap.r.messages.some((m) => m.code === 'text-overlap'), overlap.r.note)
     const tallBox = await run('<div class="columns"><aside style="background:#234;color:#fff;min-height:297mm;padding:5mm"><p>side</p></aside><main><p>main</p></main></div>')
     t.check('a coloured column with min-height makes no extra sheet', tallBox.r.ok && tallBox.r.pages.length === 1, tallBox.r.note)
+    t.check('a coloured column that stops at the margin gets advice', tallBox.r.messages.some((m) => m.code === 'colour-edge' && /linear-gradient\(90deg, rgb\(34, 51, 68\) 0 \d/.test(m.text)), tallBox.r.note)
     const font = await run('<p style="font-family: Helvetica Neue, Arial">text</p>')
     t.check('a font that was not supplied is an error', font.r.messages.some((m) => m.code === 'font-missing') && !font.r.ok, font.r.note)
     const after = await run('<p style="break-after:page">one</p><p>two</p>', '', 2)

@@ -757,6 +757,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
       const tall = bottom - box.bottom
       if (tall > RULER_EPS && beyond.bottom <= RULER_EPS) say('error', 'block-too-tall', `Page ${n}: a picture runs ${mm(tall)} mm past the bottom margin.`, n)
       findOverlap(lines, n, say)
+      colourEdges(area, box, page.getBoundingClientRect(), m, n, say)
       const columns = [...area.querySelectorAll(COLUMNS)].slice(0, 1).flatMap((c) =>
         [...c.children].filter(m.inFlow).map((k) => Math.max(0, Math.round(((m.size(k).text - box.top) / box.height) * 100)) || 0),
       )
@@ -774,6 +775,26 @@ p[data-ps-cont] { text-indent: 0 !important; }
     const last = pages[pages.length - 1]
     if (last.n > 1 && last.n <= state.limit && last.fill < 15) say('warn', 'thin-page', `Page ${last.n} is only ${last.fill}% full.`, last.n)
     return { ok: !list.some((x) => x.level === 'error'), limit: state.limit, pages, overMm: pages.length > state.limit ? mm(state.overPx) : 0, messages: list }
+  }
+
+  // A coloured column stops at the margin. If it should reach the paper's edge, the colour belongs to the sheet.
+  function colourEdges(area, box, sheet, m, n, say) {
+    for (const el of area.querySelectorAll('*')) {
+      if (!/grid|flex/.test(m.css(el.parentElement).display) || !/^rgb\(/.test(m.css(el).backgroundColor)) continue
+      const b = el.getBoundingClientRect()
+      if (b.height < box.height / 2 || b.width > box.width * 0.6 || m.css(el).backgroundColor === m.css(area.parentElement).backgroundColor) continue
+      const left = Math.abs(b.left - box.left) < 2
+      if (!left && Math.abs(b.right - box.right) >= 2) continue
+      const colour = m.css(el).backgroundColor
+      const width = mm(left ? b.right - sheet.left : sheet.right - b.left)
+      const name = el.classList[0] ? `.${el.classList[0]}` : el.localName
+      say(
+        'warn',
+        'colour-edge',
+        `The colour of "${name}" stops at the margin, so there is white around it. To reach the paper's edge, colour the sheet: ` +
+          `.page { background: linear-gradient(${left ? 90 : 270}deg, ${colour} 0 ${width}mm, #fff ${width}mm); } and give "${name}" no background.`,
+      )
+    }
   }
 
   function findOverlap(lines, n, say) {

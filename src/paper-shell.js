@@ -836,7 +836,8 @@ p[data-ps-cont] { text-indent: 0 !important; }
     for (const el of area.querySelectorAll('*')) {
       const top = el.getBoundingClientRect()
       if (
-        top.width > box.width * 0.95 && Math.abs(top.top - box.top) < 2 && top.height > 8 * MM && top.height < box.height / 2 &&
+        top.width > box.width * 0.6 && Math.abs(top.top - box.top) < 2 && Math.min(Math.abs(top.left - box.left), Math.abs(top.right - box.right)) < 2 &&
+        top.height > 8 * MM && top.height < box.height / 2 &&
         (/^rgb\(/.test(m.css(el).backgroundColor) || /gradient/.test(m.css(el).backgroundImage)) &&
         m.css(el).backgroundColor !== m.css(area.parentElement).backgroundColor && !el.closest(TO_EDGE)
       )
@@ -855,10 +856,18 @@ p[data-ps-cont] { text-indent: 0 !important; }
     return `The colour of "${name}" stops at the margin, with white around it. If it should reach the paper's edge, add the class "to-edge" to it.`
   }
 
-  // Text of one column right against the text of the next one, on the same line.
+  // Text that leaves its column, or stands right against the text of the next one on the same line.
   function columnsTouch(area, lines, n, say) {
     for (const row of area.querySelectorAll(COLUMNS)) {
       const cells = [...row.children].map((k) => lines.filter((x) => k.contains(x.el)))
+      for (const [i, k] of [...row.children].entries()) {
+        const c = k.getBoundingClientRect()
+        const out = cells[i].find((x) => x.r.right > c.right + 2 || x.r.left < c.left - 2)
+        if (out) {
+          say('error', 'text-out-of-column', `"${snippet(out.text)}" runs ${mm(Math.max(out.r.right - c.right, c.left - out.r.left))} mm out of its column. Let it wrap (overflow-wrap: anywhere), or make the column wider or the text smaller.`, n)
+          return
+        }
+      }
       for (let i = 1; i < cells.length; i++)
         for (const a of cells[i - 1])
           for (const b of cells[i]) {

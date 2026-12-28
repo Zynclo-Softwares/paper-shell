@@ -43,11 +43,11 @@ h1 { font-size: 25pt; line-height: 1.1; color: #7a1f33; letter-spacing: .02em; }
 `
 const serif = plain.replace("'Source Sans 3', sans-serif", "'Source Serif 4', serif")
 const sidebar = `
-/* The sidebar colour belongs to the sheet, so it reaches the edges on every page. The text stays inside the margins. */
-.page { --page-margin: 13mm 13mm 13mm 12mm; background: linear-gradient(90deg, #1f2a44 0 66mm, #fff 66mm); font-family: 'Lato', sans-serif; --text-size: 9.5pt; }
+/* "to-edge" takes the sidebar colour to the paper's edge on every page. The text stays inside the margins. */
+.page { --page-margin: 13mm 13mm 13mm 12mm; font-family: 'Lato', sans-serif; --text-size: 9.5pt; }
 #page-2 { --page-margin-top: 18.5mm; }
-.columns { --columns: 47mm 1fr; --column-gap: 16mm; }
-.side { color: #e8ecf6; }
+.columns { --columns: 54mm 1fr; --column-gap: 9mm; }
+.side { background: #1f2a44; color: #e8ecf6; padding-right: 7mm; }
 .side .heading { color: #fff; border-color: #6d7fae; }
 h1 { font-family: 'Montserrat', sans-serif; font-size: 25pt; line-height: 1.12; color: #1f2a44; }
 .line { color: #4a6fb5; font-weight: 700; letter-spacing: .1em; }
@@ -126,7 +126,7 @@ const out = {
     expect: { ok: true, pages: 2, margins: { 2: { top: 18.5 } } },
     css: sidebar,
     html: () => [
-      '<div class="columns" id="cols">\n<aside class="side" id="side">',
+      '<div class="columns" id="cols">\n<aside class="side to-edge" id="side">',
       section('contact', 'Contact', '<p>+1 (613) 555-0188</p><p><a href="mailto:juno.abara@example.com">juno.abara@example.com</a></p><p>Ottawa, ON</p>'),
       ...['Skills', 'Tools', 'Methods', 'Languages', 'Courses', 'Awards', 'Interests'].map((t, i) =>
         section(`side-${i + 1}`, t, `<ul class="bullets">${Array.from({ length: 7 }, (_, k) => `<li>${t} item ${k + 1}, used at work</li>`).join('')}</ul>`),

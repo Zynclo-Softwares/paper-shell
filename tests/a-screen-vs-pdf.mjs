@@ -73,7 +73,7 @@ await withPaper(async (paper) => {
 
   await t.guard('exact millimetres', async () => {
     const css = `.page { --page-margin: 14mm 11.5mm 17.25mm 20mm; --scale: 0.9 } #page-2 { --page-margin-top: 18.5mm; --page-margin-left: 33.3mm; }
-      .fill { background: #000; height: 100%; color: #000; } .fill + .fill { break-before: page; margin: 0; }`
+      .fill { background: #000; color: #fff; font-size: 7.8pt; } .fill + .fill { break-before: page; margin: 0; }`
     // Two black boxes, each as large as the writing area of its sheet.
     const sheet = (h) => `<div class="fill" style="min-height:${h}mm">x</div>`
     await paper.layout({ html: sheet(265.75 / 0.9) + sheet(261.25 / 0.9), css, fonts: FONTS, pages: 2 })
@@ -92,7 +92,7 @@ await withPaper(async (paper) => {
 
   await t.guard('no margin line in the PDF', async () => {
     const f = fixtures()[0]
-    await paper.layout({ html: '<p style="color:#fff">x</p>', css: '', fonts: FONTS, pages: 1 })
+    await paper.layout({ html: '<p style="color:#b0b0b0">x</p>', css: '', fonts: FONTS, pages: 1 })
     await paper.look()
     const before = await paper.pdf()
     const box = await darkBox(before, 1)

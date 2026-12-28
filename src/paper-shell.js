@@ -25,6 +25,7 @@
   const ENTRY = block('entry', ',article')
   const LIST = block('bullets', ',ul,ol')
   const COLUMNS = block('columns')
+  const TO_EDGE = block('to-edge')
 
   const BASE_CSS = `
 :where(.page) { background: #fff; color: #1b1b1f; font-family: sans-serif; }
@@ -47,7 +48,7 @@ html, body, #ps-sheets { margin: 0 !important; padding: 0 !important; border: 0 
 html { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 body, .page { text-rendering: geometricPrecision !important; -webkit-text-size-adjust: none !important; }
 *, *::before, *::after { animation: none !important; transition: none !important; }
-.page { box-sizing: border-box !important; display: block !important; position: relative !important;
+.page { isolation: isolate !important; box-sizing: border-box !important; display: block !important; position: relative !important;
   width: 210mm !important; height: 297mm !important; margin: 0 0 6mm !important; overflow: clip !important;
   padding: var(--page-margin-top) var(--page-margin-right) var(--page-margin-bottom) var(--page-margin-left) !important;
   font-size: var(--text-size) !important; line-height: var(--line-height) !important; }
@@ -62,6 +63,7 @@ li[data-ps-cont] { list-style: none !important; }
 p[data-ps-cont] { text-indent: 0 !important; }
 [data-ps-justify] { text-align-last: justify !important; }
 [data-ps-hyphen]::after { content: "-" !important; }
+.ps-edge { position: absolute !important; z-index: -1 !important; pointer-events: none !important; }
 .ps-guide { position: absolute !important; pointer-events: none !important; box-sizing: border-box !important;
   border: 1px dashed rgba(225, 60, 120, .55) !important; }
 @media print {
@@ -686,9 +688,35 @@ p[data-ps-cont] { text-indent: 0 !important; }
     doc.documentElement.classList.add('ps-done')
     const placed = [...sheets.querySelectorAll('.page-area')].map((a) => squash(a.textContent)).join('')
     if (sorted(placed) !== sorted(wanted)) say('error', 'text-lost', 'The flow lost or repeated text. This is a bug in paper-shell.')
+    paintEdges(doc)
     doc.psState = { limit, overPx, messages: list }
     return ruler(doc)
   }
+  // "to-edge": the colour of a block runs on to the paper's edge on every side where it touches the margin.
+  // Only colour is added behind the text. The text itself stays inside the margins.
+  function paintEdges(doc) {
+    for (const page of doc.querySelectorAll('.page')) {
+      const sheet = page.getBoundingClientRect()
+      const area = page.querySelector('.page-area').getBoundingClientRect()
+      for (const el of page.querySelectorAll(TO_EDGE)) {
+        const s = styleOf(el)
+        const b = el.getBoundingClientRect()
+        if (!b.height) continue
+        const edge = doc.createElement('div')
+        edge.className = 'ps-edge'
+        for (const side of SIDES) {
+          const gap = Math.abs(b[side] - sheet[side])
+          const touches = Math.abs(b[side] - area[side]) < 2 || (/top|left/.test(side) ? b[side] < area[side] : b[side] > area[side])
+          edge.style[side] = `${touches ? 0 : gap}px`
+        }
+        edge.style.background = s.background
+        if (s.backgroundImage !== 'none') el.style.setProperty('background', 'none', 'important')
+        el.setAttribute('data-ps-edge', '')
+        page.prepend(edge)
+      }
+    }
+  }
+
   const sorted = (s) => [...s].sort().join('')
   function textBefore(rootNode, el) {
     const range = el.ownerDocument.createRange()
@@ -728,6 +756,8 @@ p[data-ps-cont] { text-indent: 0 !important; }
         }
         const pt = (Number.parseFloat(style.fontSize) * (el.currentCSSZoom || 1)) / PT
         if (pt < MIN_TEXT_PT - 0.05) say('error', 'text-small', `"${snippet(text)}" is ${round(pt)}pt. The smallest readable size is ${MIN_TEXT_PT}pt.`, n)
+        const contrast = contrastOf(el, style.color, m)
+        if (contrast && contrast < 1.6) say('error', 'text-faint', `"${snippet(text)}" can hardly be seen: its colour ${style.color} is almost the colour behind it.`, n)
         const family = style.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase()
         // Another computer has other fonts, so its lines would break in other places.
         if (!known.has(family)) {
@@ -757,7 +787,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
       const tall = bottom - box.bottom
       if (tall > RULER_EPS && beyond.bottom <= RULER_EPS) say('error', 'block-too-tall', `Page ${n}: a picture runs ${mm(tall)} mm past the bottom margin.`, n)
       findOverlap(lines, n, say)
-      colourEdges(area, box, page.getBoundingClientRect(), m, n, say)
+      colourEdges(area, box, m, say)
       const columns = [...area.querySelectorAll(COLUMNS)].slice(0, 1).flatMap((c) =>
         [...c.children].filter(m.inFlow).map((k) => Math.max(0, Math.round(((m.size(k).text - box.top) / box.height) * 100)) || 0),
       )
@@ -777,23 +807,39 @@ p[data-ps-cont] { text-indent: 0 !important; }
     return { ok: !list.some((x) => x.level === 'error'), limit: state.limit, pages, overMm: pages.length > state.limit ? mm(state.overPx) : 0, messages: list }
   }
 
-  // A coloured column stops at the margin. If it should reach the paper's edge, the colour belongs to the sheet.
-  function colourEdges(area, box, sheet, m, n, say) {
+  // How far a text colour is from the flat colour behind it (1 = the same, 21 = black on white).
+  // 0 = cannot tell, because a picture or a gradient is behind it.
+  function contrastOf(el, colour, m) {
+    const parse = (c) => (/^rgba?\(/.test(c) ? c.match(/[\d.]+/g).map(Number) : null)
+    const light = ([r, g, b]) => {
+      const [x, y, z] = [r, g, b].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * x + 0.7152 * y + 0.0722 * z
+    }
+    const ink = parse(colour)
+    if (!ink) return 0
+    for (let up = el; up; up = up.parentElement) {
+      const s = m.css(up)
+      if (s.backgroundImage !== 'none' || (up.hasAttribute('data-ps-edge') && /, 0\)$/.test(s.backgroundColor))) return 0
+      const back = parse(s.backgroundColor)
+      if (back && (back[3] ?? 1) > 0.5) {
+        const [a, b] = [light(ink), light(back)].sort((x, y) => y - x)
+        return (ink[3] ?? 1) < 0.15 ? 1 : (a + 0.05) / (b + 0.05)
+      }
+    }
+    return 0
+  }
+
+  // A coloured column stops at the margin. That is rarely what a design means.
+  function colourEdges(area, box, m, say) {
     for (const el of area.querySelectorAll('*')) {
       if (!/grid|flex/.test(m.css(el.parentElement).display) || !/^rgb\(/.test(m.css(el).backgroundColor)) continue
       const b = el.getBoundingClientRect()
       if (b.height < box.height / 2 || b.width > box.width * 0.6 || m.css(el).backgroundColor === m.css(area.parentElement).backgroundColor) continue
       const left = Math.abs(b.left - box.left) < 2
       if (!left && Math.abs(b.right - box.right) >= 2) continue
-      const colour = m.css(el).backgroundColor
-      const width = mm(left ? b.right - sheet.left : sheet.right - b.left)
+      if (el.matches(TO_EDGE)) continue
       const name = el.classList[0] ? `.${el.classList[0]}` : el.localName
-      say(
-        'warn',
-        'colour-edge',
-        `The colour of "${name}" stops at the margin, so there is white around it. To reach the paper's edge, colour the sheet: ` +
-          `.page { background: linear-gradient(${left ? 90 : 270}deg, ${colour} 0 ${width}mm, #fff ${width}mm); } and give "${name}" no background.`,
-      )
+      say('warn', 'colour-edge', `The colour of "${name}" stops at the margin, with white around it. If it should reach the paper's edge, add the class "to-edge" to it.`)
     }
   }
 

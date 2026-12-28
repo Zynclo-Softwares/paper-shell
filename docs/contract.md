@@ -22,7 +22,8 @@ is moved to the nearest limit and the report says so.
 | `--block-gap` | 3.5mm | 0 to 12mm |
 | `--scale` | 1 | 0.85 to 1.2, and never below 8pt text |
 
-`--scale` resizes the content, never the sheet. No text may be smaller than 7pt on paper, whatever CSS made it so.
+`--scale` resizes the content, never the sheet. No text may be smaller than 7pt on paper, whatever CSS made it so. Text in
+almost the same colour as the flat colour behind it is an error too.
 
 ## 3. Blocks
 
@@ -35,6 +36,7 @@ A class name, or `data-block="..."` with the same word.
 | `entry` (or `<article>`) | Moves whole. Splits only if it is taller than a sheet |
 | `bullets` (or `<ul>`, `<ol>`) | Splits between bullets, never inside one that fits on a sheet |
 | `columns` | Side by side. `--columns: 60mm 1fr` sets the widths. Each column continues separately |
+| `to-edge` | Its colour runs on to the paper's edge on every side where it touches the margin (a header band, a sidebar). The text stays inside the margins |
 
 Plain paragraphs split between lines, with at least 2 lines on each side. `break-before: page`, `break-after: page` and
 `break-inside: avoid` work as in print CSS.

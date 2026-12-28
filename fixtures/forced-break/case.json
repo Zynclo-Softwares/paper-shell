@@ -1,0 +1,21 @@
+{
+  "about": "break-before: page is respected, and page 2 has its own margins and colour.",
+  "pages": 2,
+  "expect": {
+    "ok": true,
+    "pages": 2,
+    "starts": {
+      "2": "projects-title"
+    },
+    "margins": {
+      "1": {
+        "top": 14,
+        "right": 15.5
+      },
+      "2": {
+        "top": 18.5,
+        "left": 22.25
+      }
+    }
+  }
+}

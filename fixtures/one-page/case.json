@@ -1,0 +1,8 @@
+{
+  "about": "A normal one page resume that fits.",
+  "pages": 1,
+  "expect": {
+    "ok": true,
+    "pages": 1
+  }
+}

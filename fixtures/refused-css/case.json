@@ -1,0 +1,19 @@
+{
+  "about": "CSS that fights the paper. It is refused with clear messages and the page stays correct.",
+  "pages": 1,
+  "expect": {
+    "ok": true,
+    "pages": 1,
+    "codes": [
+      "sheet-locked",
+      "viewport-unit",
+      "position-fixed",
+      "at-page",
+      "at-media",
+      "setting-limit",
+      "fixed-gap",
+      "active-content",
+      "web-file"
+    ]
+  }
+}

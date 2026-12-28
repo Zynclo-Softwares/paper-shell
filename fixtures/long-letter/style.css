@@ -1,0 +1,3 @@
+.page { margin: 22.5mm 24mm; font-family: 'Source Serif 4', serif; font-size: 11.25pt; line-height: 1.55; }
+p { text-align: justify; }
+p + p { margin-top: var(--block-gap); }

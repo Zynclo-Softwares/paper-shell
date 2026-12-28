@@ -1,0 +1,11 @@
+{
+  "about": "One page allowed, the content needs more. The extra page is visible and there is no PDF.",
+  "pages": 1,
+  "expect": {
+    "ok": false,
+    "pages": 2,
+    "codes": [
+      "page-limit"
+    ]
+  }
+}

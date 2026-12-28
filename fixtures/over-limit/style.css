@@ -1,0 +1,11 @@
+.page { --page-margin: 14mm 15.5mm; font-family: 'Source Sans 3', sans-serif; color: #1d2230; }
+h1 { font-size: 25pt; line-height: 1.1; color: #7a1f33; letter-spacing: .02em; }
+.line { font-size: 11.5pt; color: #4b5163; }
+.contact { font-size: 9.5pt; color: #4b5163; }
+.contact a { color: #1a56db; }
+.heading { font-size: 11.5pt; letter-spacing: .12em; text-transform: uppercase; color: #7a1f33; border-bottom: .4mm solid #7a1f33; padding-bottom: .8mm; }
+.row { display: flex; justify-content: space-between; }
+.dates { color: #7a1f33; font-weight: 600; }
+.place { font-style: italic; color: #4b5163; }
+.chips { display: flex; flex-wrap: wrap; gap: 1.5mm 6mm; list-style: none; padding: 0; }
+.chips li { margin: 0; }

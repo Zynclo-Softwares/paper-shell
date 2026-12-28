@@ -1,0 +1,13 @@
+{
+  "about": "Two columns over two pages. Each column continues separately. Page 2 has its own top margin.",
+  "pages": 2,
+  "expect": {
+    "ok": true,
+    "pages": 2,
+    "margins": {
+      "2": {
+        "top": 18.5
+      }
+    }
+  }
+}

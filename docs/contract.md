@@ -16,7 +16,7 @@ is moved to the nearest limit and the report says so.
 
 | Setting | Default | Limits |
 |---|---|---|
-| `--page-margin` (1 to 4 values), `--page-margin-top`, `-right`, `-bottom`, `-left` | 14mm | 5 to 40mm |
+| `--page-margin` (1 to 4 values), `--page-margin-top`, `-right`, `-bottom`, `-left` | 14mm | 5 to 40mm. Inside the page, `var(--page-margin)` is the left margin |
 | `--text-size` | 10pt | 8.5 to 14pt |
 | `--line-height` | 1.4 | 1.15 to 2 |
 | `--block-gap` | 3.5mm | 0 to 12mm |

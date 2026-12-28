@@ -53,7 +53,8 @@ body, .page { text-rendering: geometricPrecision !important; -webkit-text-size-a
   padding: var(--page-margin-top) var(--page-margin-right) var(--page-margin-bottom) var(--page-margin-left) !important;
   font-size: var(--text-size) !important; line-height: var(--line-height) !important; }
 .page:last-child { margin-bottom: 0 !important; }
-.page-area { display: flow-root !important; height: 100% !important; margin: 0 !important; padding: 0 !important;
+/* The content sees one value. With several, "padding: 4mm var(--page-margin)" would silently become 0. */
+.page-area { --page-margin: var(--page-margin-left) !important; display: flow-root !important; height: 100% !important; margin: 0 !important; padding: 0 !important;
   zoom: var(--scale) !important; }
 .ps-done .page * { break-before: auto !important; break-after: auto !important; break-inside: auto !important; }
 [data-ps-top] { margin-top: 0 !important; }
@@ -787,6 +788,7 @@ p[data-ps-cont] { text-indent: 0 !important; }
       const tall = bottom - box.bottom
       if (tall > RULER_EPS && beyond.bottom <= RULER_EPS) say('error', 'block-too-tall', `Page ${n}: a picture runs ${mm(tall)} mm past the bottom margin.`, n)
       findOverlap(lines, n, say)
+      columnsTouch(area, lines, n, say)
       colourEdges(area, box, m, say)
       const columns = [...area.querySelectorAll(COLUMNS)].slice(0, 1).flatMap((c) =>
         [...c.children].filter(m.inFlow).map((k) => Math.max(0, Math.round(((m.size(k).text - box.top) / box.height) * 100)) || 0),
@@ -829,17 +831,42 @@ p[data-ps-cont] { text-indent: 0 !important; }
     return 0
   }
 
-  // A coloured column stops at the margin. That is rarely what a design means.
+  // A coloured column or header band stops at the margin. That is rarely what a design means.
   function colourEdges(area, box, m, say) {
     for (const el of area.querySelectorAll('*')) {
+      const top = el.getBoundingClientRect()
+      if (
+        top.width > box.width * 0.95 && Math.abs(top.top - box.top) < 2 && top.height > 8 * MM && top.height < box.height / 2 &&
+        (/^rgb\(/.test(m.css(el).backgroundColor) || /gradient/.test(m.css(el).backgroundImage)) &&
+        m.css(el).backgroundColor !== m.css(area.parentElement).backgroundColor && !el.closest(TO_EDGE)
+      )
+        say('warn', 'colour-edge', edgeAdvice(el))
       if (!/grid|flex/.test(m.css(el.parentElement).display) || !/^rgb\(/.test(m.css(el).backgroundColor)) continue
       const b = el.getBoundingClientRect()
       if (b.height < box.height / 2 || b.width > box.width * 0.6 || m.css(el).backgroundColor === m.css(area.parentElement).backgroundColor) continue
       const left = Math.abs(b.left - box.left) < 2
       if (!left && Math.abs(b.right - box.right) >= 2) continue
       if (el.matches(TO_EDGE)) continue
-      const name = el.classList[0] ? `.${el.classList[0]}` : el.localName
-      say('warn', 'colour-edge', `The colour of "${name}" stops at the margin, with white around it. If it should reach the paper's edge, add the class "to-edge" to it.`)
+      say('warn', 'colour-edge', edgeAdvice(el))
+    }
+  }
+  function edgeAdvice(el) {
+    const name = el.classList[0] ? `.${el.classList[0]}` : el.localName
+    return `The colour of "${name}" stops at the margin, with white around it. If it should reach the paper's edge, add the class "to-edge" to it.`
+  }
+
+  // Text of one column right against the text of the next one, on the same line.
+  function columnsTouch(area, lines, n, say) {
+    for (const row of area.querySelectorAll(COLUMNS)) {
+      const cells = [...row.children].map((k) => lines.filter((x) => k.contains(x.el)))
+      for (let i = 1; i < cells.length; i++)
+        for (const a of cells[i - 1])
+          for (const b of cells[i]) {
+            const gap = b.r.left - a.r.right
+            if (gap > MM || gap < -2 || Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) < 2) continue
+            say('error', 'columns-touch', `The columns touch: "${snippet(a.text, 25)}" ends right against "${snippet(b.text, 25)}". Add a --column-gap or padding between them.`, n)
+            return
+          }
     }
   }
 

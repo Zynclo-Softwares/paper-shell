@@ -18,6 +18,11 @@ node preview/serve.mjs my-folder  # shows your own (see "Fixtures" in docs/contr
 
 ## Use it
 
+```bash
+npm install paper-shell playwright
+npx playwright install chromium
+```
+
 ```js
 import { chromium } from 'playwright'
 import { openPaper } from 'paper-shell'
@@ -89,6 +94,10 @@ Each test runs alone, in any order, and writes to its own `out/<letter>/`.
 
 `node fixtures/make.mjs` writes the fixtures again. Everyone in them is made up. Their fonts use the SIL Open Font
 License 1.1.
+
+## Help
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what we merge.
 
 ## Licence
 

@@ -1,8 +1,8 @@
 {
   "name": "paper-shell",
-  "version": "0.1.0",
-  "description": "Real, strict A4 pages from ordinary HTML in Chromium",
-  "keywords": ["a4", "pdf", "print", "pagination", "html-to-pdf", "resume", "chromium", "playwright"],
+  "version": "0.1.1",
+  "description": "Turns HTML and CSS into real A4 pages, with the same breaks on screen and in the PDF",
+  "keywords": ["a4", "pdf", "pdf-generation", "html-to-pdf", "pagination", "paged-media", "print", "print-css", "resume", "chromium", "playwright"],
   "license": "MIT",
   "author": "Zynclo Softwares",
   "repository": { "type": "git", "url": "git+https://github.com/Zynclo-Softwares/paper-shell.git" },

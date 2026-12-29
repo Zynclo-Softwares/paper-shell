@@ -84,7 +84,7 @@ const report = await paper.layout({ html, css, fonts, pages: 1 })
 - In a browser tab, use `src/paper-shell.js` directly: put `PaperShell.shell` in an iframe with
   `sandbox="allow-same-origin"` and call `PaperShell.layout(iframe.contentDocument, input)`. `preview/` does exactly that.
 
-All settings, blocks, messages and the API are in [docs/contract.md](docs/contract.md).
+All settings, blocks, messages and the API are in [docs/contract.md](https://github.com/Zynclo-Softwares/paper-shell/blob/main/docs/contract.md).
 
 ## What it does with a page break
 
@@ -129,8 +129,8 @@ node preview/serve.mjs my-folder  # your own, see "Fixtures" in docs/contract.md
 
 ## Help
 
-Bug reports, ideas and pull requests are welcome. [Good places to start](CONTRIBUTING.md#good-places-to-start) lists
-real gaps with the place in the code, and [CONTRIBUTING.md](CONTRIBUTING.md) says what we merge.
+Bug reports, ideas and pull requests are welcome. [Good places to start](https://github.com/Zynclo-Softwares/paper-shell/blob/main/CONTRIBUTING.md#good-places-to-start) lists
+real gaps with the place in the code, and [CONTRIBUTING.md](https://github.com/Zynclo-Softwares/paper-shell/blob/main/CONTRIBUTING.md) says what we merge.
 
 Each test runs alone, in any order, and writes to its own `out/<letter>/`. `bun run test` runs a, b and d.
 
@@ -148,4 +148,4 @@ SIL Open Font License 1.1.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](https://github.com/Zynclo-Softwares/paper-shell/blob/main/LICENSE)

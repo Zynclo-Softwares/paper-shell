@@ -1,12 +1,20 @@
 {
   "name": "paper-shell",
   "version": "0.1.0",
-  "private": true,
   "description": "Real, strict A4 pages from ordinary HTML in Chromium",
+  "keywords": ["a4", "pdf", "print", "pagination", "html-to-pdf", "resume", "chromium", "playwright"],
   "license": "MIT",
+  "author": "Zynclo Softwares",
+  "repository": { "type": "git", "url": "git+https://github.com/Zynclo-Softwares/paper-shell.git" },
+  "homepage": "https://github.com/Zynclo-Softwares/paper-shell#readme",
+  "bugs": "https://github.com/Zynclo-Softwares/paper-shell/issues",
   "type": "module",
   "main": "src/playwright.mjs",
-  "files": ["src", "preview", "docs", "LICENSE", "README.md"],
+  "files": ["src", "docs", "LICENSE", "README.md"],
+  "publishConfig": { "access": "public" },
+  "scripts": {
+    "test": "node tests/a-screen-vs-pdf.mjs && node tests/b-page-flow.mjs && node tests/d-zoom-and-settings.mjs"
+  },
   "devDependencies": {
     "pagedjs": "0.5.0",
     "pdfjs-dist": "^5.0.0",

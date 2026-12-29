@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/Zynclo-Softwares/paper-shell/security/advisories/new
+    about: A document can run a script, load an address or leave its frame. Only the maintainers see your report.

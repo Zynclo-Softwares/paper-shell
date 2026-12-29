@@ -1,0 +1,41 @@
+name: Bug
+description: Pages come out wrong, or a message is wrong
+body:
+  - type: markdown
+    attributes:
+      value: Thank you. The smallest example wins. Please use made-up people, never a real resume.
+  - type: textarea
+    id: html
+    attributes:
+      label: HTML
+      description: The smallest HTML that shows the bug.
+      render: html
+    validations:
+      required: true
+  - type: textarea
+    id: css
+    attributes:
+      label: CSS
+      description: Leave it empty if the bug shows without CSS. Name the font if it matters.
+      render: css
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+      description: A picture of the page helps.
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: What `report.note` says
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: paper-shell 0.1.0, playwright 1.60.0, macOS 15
+    validations:
+      required: true

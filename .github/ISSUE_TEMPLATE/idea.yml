@@ -1,0 +1,30 @@
+name: Idea
+description: A new setting, block, message or example
+body:
+  - type: markdown
+    attributes:
+      value: Please ask before you write code. We may say no, and that is better to hear before the work.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to make, and what is in the way?
+      description: The document you are working on says more than the feature you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How would the HTML, CSS or call look?
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - "Yes"
+        - Yes, with some help
+        - "No"
+    validations:
+      required: true

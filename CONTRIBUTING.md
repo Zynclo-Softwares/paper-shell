@@ -13,6 +13,31 @@ helps many people.
 - **Security** (a document can run a script, load an address or leave its frame): do not open an issue. See
   [SECURITY.md](SECURITY.md).
 
+## Good places to start
+
+These are real limits, checked against the code. Open an issue first, or write in the open one, so two people don't do
+the same work.
+
+**Small**
+
+- **More example documents** in `examples/`: an invoice, a letter, a report. Copy the files of `examples/resume/` and
+  look at yours with `node preview/serve.mjs examples`.
+- **Notice a shape on top of text**, such as a timeline dot over a date. Today only text on text is an error, see
+  `findOverlap` in `src/paper-shell.js`. It must stay quiet for a colour behind the text.
+- **Notice faint text on a gradient.** `contrastOf` gives up when there is a picture or a gradient. The colours of a
+  gradient are in the CSS, so they can be compared.
+
+**Bigger**
+
+- **Repeat the header row** when a table continues. The place is `cut` in `src/paper-shell.js`. The check for lost or
+  repeated text in `layout` must know that this one repeat is meant.
+- **US Letter paper.** The size is written in `LOCK_CSS`, in `src/playwright.mjs` and in `preview/preview.js`. A4 must stay
+  the default and stay exact.
+- **Split a table row that is taller than a sheet.** Today it is an error. `ATOMIC` holds `tr`, and `rowsOf` does not see
+  table cells as side by side yet. Rows that fit on a sheet must still move whole.
+
+Not a good start: other browsers. The page flow and the PDF are built and tested on Chromium only.
+
 ## Set up
 
 You need Node 22 or newer and Bun.
@@ -21,15 +46,16 @@ You need Node 22 or newer and Bun.
 bun install
 bunx playwright install chromium
 bun run test
-node preview/serve.mjs   # look at the example documents
+node preview/serve.mjs            # look at the test documents
+node preview/serve.mjs examples   # look at the documents for show
 ```
 
 ## What a pull request needs
 
 1. **One change.** Two fixes are two pull requests.
 2. **A test that fails without your change.** Page flow goes in `tests/b-page-flow.mjs`, the PDF in
-   `tests/a-screen-vs-pdf.mjs`, settings and zoom in `tests/d-zoom-and-settings.mjs`. A new example document goes in
-   `fixtures/make.mjs`.
+   `tests/a-screen-vs-pdf.mjs`, settings and zoom in `tests/d-zoom-and-settings.mjs`. A new test document goes in
+   `fixtures/make.mjs`. Docs and example documents need no test.
 3. **All tests pass**, on your machine and in the pull request.
 4. **The contract is right.** If a setting, block, message or function changes, change `docs/contract.md` in the same pull
    request.
